@@ -6,6 +6,9 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react'
+import { useEffect } from 'react'
+
+import { getCurrentUser } from '../lib/auth'
 
 export const Route = createFileRoute('/')({ component: App })
 
@@ -31,6 +34,24 @@ const studySteps = [
 ]
 
 function App() {
+  const navigate = Route.useNavigate()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+
+    async function redirectSignedInUser() {
+      // Keep the public landing page available if the session check fails.
+      const user = await getCurrentUser(signal).catch(() => null)
+      if (user && !signal.aborted) {
+        await navigate({ to: '/home', replace: true })
+      }
+    }
+
+    void redirectSignedInUser()
+    return () => controller.abort()
+  }, [navigate])
+
   return (
     <main>
       <section className="relative isolate overflow-hidden">

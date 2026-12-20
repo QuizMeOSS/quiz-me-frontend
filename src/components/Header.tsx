@@ -1,9 +1,15 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useMatch } from '@tanstack/react-router'
 import { Home, Menu, ShieldQuestionMark, X } from 'lucide-react'
 import { useState } from 'react'
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
+  const user = useMatch({
+    from: '/_authenticated',
+    shouldThrow: false,
+    select: (match) => match.context.user,
+  })
+  const home = user ? '/home' : '/'
 
   return (
     <>
@@ -18,24 +24,35 @@ export default function Header() {
         {!isOpen && (
           <>
             <h1 className="ml-4 text-xl font-semibold">
-              <Link to="/">Quiz Me</Link>
+              <Link to={home}>Quiz Me</Link>
             </h1>
           </>
         )}
         {!isOpen && (
           <nav className="ml-auto flex items-center gap-2" aria-label="Account">
-            <Link
-              to="/login"
-              className="rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-foreground/10"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110"
-            >
-              Get started
-            </Link>
+            {user ? (
+              <Link
+                to="/settings"
+                className="rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-foreground/10"
+              >
+                {user.username}
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-foreground/10"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </nav>
         )}
       </header>
@@ -58,7 +75,7 @@ export default function Header() {
 
         <nav className="flex-1 p-4 overflow-y-auto">
           <Link
-            to="/"
+            to={home}
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
             activeProps={{
@@ -70,44 +87,48 @@ export default function Header() {
             <span className="font-medium">Home</span>
           </Link>
 
-          <Link
-            to="/quiz"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
-            activeProps={{
-              className:
-                'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
-            }}
-          >
-            <ShieldQuestionMark size={20} />
-            <span className="font-medium">Start Quiz</span>
-          </Link>
+          {user ? (
+            <Link
+              to="/quiz"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
+              activeProps={{
+                className:
+                  'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
+              }}
+            >
+              <ShieldQuestionMark size={20} />
+              <span className="font-medium">Start Quiz</span>
+            </Link>
+          ) : (
+            <>
+              <div className="my-4 border-t border-gray-700" />
 
-          <div className="my-4 border-t border-gray-700" />
+              <Link
+                to="/login"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
+                activeProps={{
+                  className:
+                    'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
+                }}
+              >
+                <span className="font-medium">Sign in</span>
+              </Link>
 
-          <Link
-            to="/login"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
-            activeProps={{
-              className:
-                'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
-            }}
-          >
-            <span className="font-medium">Sign in</span>
-          </Link>
-
-          <Link
-            to="/register"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
-            activeProps={{
-              className:
-                'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
-            }}
-          >
-            <span className="font-medium">Create account</span>
-          </Link>
+              <Link
+                to="/register"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
+                activeProps={{
+                  className:
+                    'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
+                }}
+              >
+                <span className="font-medium">Create account</span>
+              </Link>
+            </>
+          )}
         </nav>
       </aside>
     </>

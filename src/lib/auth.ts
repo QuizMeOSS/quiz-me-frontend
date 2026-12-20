@@ -7,6 +7,10 @@ export interface RegistrationDetails extends Credentials {
   username: string
 }
 
+export interface CurrentUser {
+  username: string
+}
+
 type AuthRequestBody = Credentials | RegistrationDetails | { token: string }
 
 export class AuthRequestError extends Error {
@@ -67,6 +71,24 @@ function isApiErrorResponse(value: unknown): value is { message: string } {
 
 export function login(credentials: Credentials) {
   return postJson('/api/login', credentials)
+}
+
+export async function getCurrentUser(
+  signal: AbortSignal,
+): Promise<CurrentUser | null> {
+  const response = await fetch(authUrl('/api/me'), {
+    credentials: 'include',
+    signal,
+  })
+
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new AuthRequestError('Could not load your account.', response.status)
+  }
+
+  return response.json()
 }
 
 export function register(details: RegistrationDetails) {

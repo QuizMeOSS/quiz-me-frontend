@@ -9,22 +9,21 @@ import type { FormEvent } from 'react'
 export const Route = createFileRoute('/login')({ component: LoginPage })
 
 function LoginPage() {
+  const navigate = Route.useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSignedIn, setIsSignedIn] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    setIsSignedIn(false)
     setIsSubmitting(true)
 
     try {
       await login({ email: email.trim(), password })
       setPassword('')
-      setIsSignedIn(true)
+      await navigate({ to: '/home', replace: true })
     } catch (requestError) {
       if (
         requestError instanceof AuthRequestError &&
@@ -51,11 +50,6 @@ function LoginPage() {
       title="Sign in to QuizMe"
       description="Pick up where you left off and keep your learning in motion."
     >
-      {isSignedIn && (
-        <div className="auth-notice auth-notice-success" role="status">
-          You're signed in. <Link to="/quiz">Start a quiz</Link>
-        </div>
-      )}
       {error && (
         <div className="auth-notice auth-notice-error" role="alert">
           {error}

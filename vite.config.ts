@@ -8,6 +8,7 @@ import { nitro } from 'nitro/vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const isTest = mode === 'test'
   const backendTarget = env.VITE_API_PROXY_TARGET || 'https://localhost:8080'
   const oauthBaseUrl = env.VITE_OAUTH_BASE_URL || backendTarget
   const apiProxy = {
@@ -21,15 +22,15 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_OAUTH_BASE_URL': JSON.stringify(oauthBaseUrl),
     },
     plugins: [
-      devtools(),
+      !isTest && devtools(),
       // Nitro handles requests before Vite's dev proxy can forward them.
-      nitro({ devProxy: { '/api/**': apiProxy } }),
+      !isTest && nitro({ devProxy: { '/api/**': apiProxy } }),
       // this is the plugin that enables path aliases
       viteTsConfigPaths({
         projects: ['./tsconfig.json'],
       }),
       tailwindcss(),
-      tanstackStart(),
+      !isTest && tanstackStart(),
       viteReact(),
     ],
     preview: {
