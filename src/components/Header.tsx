@@ -22,6 +22,22 @@ export default function Header() {
             </h1>
           </>
         )}
+        {!isOpen && (
+          <nav className="ml-auto flex items-center gap-2" aria-label="Account">
+            <Link
+              to="/login"
+              className="rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-foreground/10"
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register"
+              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110"
+            >
+              Get started
+            </Link>
+          </nav>
+        )}
       </header>
 
       <aside
@@ -65,6 +81,32 @@ export default function Header() {
           >
             <ShieldQuestionMark size={20} />
             <span className="font-medium">Start Quiz</span>
+          </Link>
+
+          <div className="my-4 border-t border-gray-700" />
+
+          <Link
+            to="/login"
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
+            activeProps={{
+              className:
+                'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
+            }}
+          >
+            <span className="font-medium">Sign in</span>
+          </Link>
+
+          <Link
+            to="/register"
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-3 p-3 rounded-lg hover:bg-primary/90 transition-colors mb-2"
+            activeProps={{
+              className:
+                'flex items-center gap-3 p-3 rounded-lg bg-primary/30 hover:bg-primary/80 transition-colors mb-2',
+            }}
+          >
+            <span className="font-medium">Create account</span>
           </Link>
         </nav>
       </aside>

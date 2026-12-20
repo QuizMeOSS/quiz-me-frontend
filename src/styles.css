@@ -1,10 +1,10 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   /* This creates bg-background and text-foreground utilities */
   --color-background: light-dark(#ffffff, #121212);
   --color-foreground: light-dark(#1a1a1a, #f5f5f5);
-  --color-primary: light-dark(#3b82f6, #5C3E94);
+  --color-primary: light-dark(#3b82f6, #5c3e94);
   --color-background-secondary: light-dark(#c7ccd1, #1e1e1e);
 }
 
@@ -17,4 +17,215 @@
   * {
     color: var(--color-foreground);
   }
+}
+
+.auth-page {
+  display: grid;
+  min-height: calc(100vh - 4.5rem);
+  place-items: center;
+  padding: 2.5rem 1rem 4rem;
+  background:
+    radial-gradient(
+      ellipse at 15% 0%,
+      color-mix(in srgb, var(--color-primary) 18%, transparent),
+      transparent 34rem
+    ),
+    radial-gradient(
+      ellipse at 95% 90%,
+      color-mix(in srgb, #14b8a6 10%, transparent),
+      transparent 30rem
+    );
+}
+
+.auth-card {
+  width: min(100%, 30rem);
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 12%, transparent);
+  border-radius: 1.5rem;
+  background: color-mix(
+    in srgb,
+    var(--color-background-secondary) 82%,
+    var(--color-background)
+  );
+  box-shadow: 0 1.5rem 5rem color-mix(in srgb, #000 18%, transparent);
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 2.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-brand-mark {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.auth-brand-mark svg {
+  color: inherit;
+}
+
+.auth-eyebrow {
+  margin: 0 0 0.55rem;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.1rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.auth-description {
+  margin: 0.75rem 0 1.75rem;
+  color: color-mix(in srgb, var(--color-foreground) 72%, transparent);
+  line-height: 1.6;
+}
+
+.auth-stack,
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.auth-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 18%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-background) 86%, transparent);
+  color: var(--color-foreground);
+}
+
+.auth-input:focus-visible {
+  border-color: var(--color-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.auth-submit,
+.auth-oauth-button {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    filter 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.auth-submit {
+  border: 0;
+  background: var(--color-primary);
+  color: #fff;
+  cursor: pointer;
+}
+
+.auth-submit:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.auth-oauth-button {
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 18%, transparent);
+  background: color-mix(in srgb, var(--color-background) 55%, transparent);
+}
+
+.auth-oauth-button:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: color-mix(in srgb, var(--color-foreground) 60%, transparent);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: color-mix(in srgb, var(--color-foreground) 16%, transparent);
+  content: '';
+}
+
+.auth-notice {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  border-radius: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.auth-notice-success {
+  border-color: color-mix(in srgb, #16a34a 35%, transparent);
+  background: color-mix(in srgb, #16a34a 10%, transparent);
+}
+
+.auth-notice-error {
+  border-color: color-mix(in srgb, #ef4444 38%, transparent);
+  background: color-mix(in srgb, #ef4444 10%, transparent);
+}
+
+.auth-notice a,
+.auth-switch a {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.auth-hint {
+  margin: 0.9rem 0 0;
+  color: color-mix(in srgb, var(--color-foreground) 64%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-switch {
+  margin: 1.5rem 0 0;
+  color: color-mix(in srgb, var(--color-foreground) 72%, transparent);
+  font-size: 0.9rem;
+  text-align: center;
 }

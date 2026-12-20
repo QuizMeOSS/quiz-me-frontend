@@ -1,118 +1,194 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import {
-  Zap,
-  Server,
-  Route as RouteIcon,
-  Shield,
-  Waves,
+  ArrowRight,
+  BookOpenCheck,
+  BrainCircuit,
+  RotateCcw,
   Sparkles,
 } from 'lucide-react'
 
 export const Route = createFileRoute('/')({ component: App })
 
-function App() {
-  const features = [
-    {
-      icon: <Zap className="w-12 h-12 text-cyan-400" />,
-      title: 'Powerful Server Functions',
-      description:
-        'Write server-side code that seamlessly integrates with your client components. Type-safe, secure, and simple.',
-    },
-    {
-      icon: <Server className="w-12 h-12 text-cyan-400" />,
-      title: 'Flexible Server Side Rendering',
-      description:
-        'Full-document SSR, streaming, and progressive enhancement out of the box. Control exactly what renders where.',
-    },
-    {
-      icon: <RouteIcon className="w-12 h-12 text-cyan-400" />,
-      title: 'API Routes',
-      description:
-        'Build type-safe API endpoints alongside your application. No separate backend needed.',
-    },
-    {
-      icon: <Shield className="w-12 h-12 text-cyan-400" />,
-      title: 'Strongly Typed Everything',
-      description:
-        'End-to-end type safety from server to client. Catch errors before they reach production.',
-    },
-    {
-      icon: <Waves className="w-12 h-12 text-cyan-400" />,
-      title: 'Full Streaming Support',
-      description:
-        'Stream data from server to client progressively. Perfect for AI applications and real-time updates.',
-    },
-    {
-      icon: <Sparkles className="w-12 h-12 text-cyan-400" />,
-      title: 'Next Generation Ready',
-      description:
-        'Built from the ground up for modern web applications. Deploy anywhere JavaScript runs.',
-    },
-  ]
+const studySteps = [
+  {
+    icon: BookOpenCheck,
+    title: 'Build your question pool',
+    description:
+      'Collect questions around the topics you want to understand and remember.',
+  },
+  {
+    icon: BrainCircuit,
+    title: 'Practice active recall',
+    description:
+      'Take a quiz that draws from your pool and challenge yourself to remember.',
+  },
+  {
+    icon: RotateCcw,
+    title: 'Make learning stick',
+    description:
+      'Return to what you studied and strengthen your memory through practice.',
+  },
+]
 
+function App() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
-      <section className="relative py-20 px-6 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-purple-500/10"></div>
-        <div className="relative max-w-5xl mx-auto">
-          <div className="flex items-center justify-center gap-6 mb-6">
-            <img
-              src="/tanstack-circle-logo.png"
-              alt="TanStack Logo"
-              className="w-24 h-24 md:w-32 md:h-32"
-            />
-            <h1 className="text-6xl md:text-7xl font-black text-white [letter-spacing:-0.08em]">
-              <span className="text-gray-300">TANSTACK</span>{' '}
-              <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
-                START
+    <main>
+      <section className="relative isolate overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -top-36 -z-10 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-48 -left-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 blur-3xl"
+        />
+
+        <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 md:grid-cols-[1.05fr_0.95fr] md:gap-16 md:py-24">
+          <div>
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-background-secondary/70 px-4 py-2 text-sm">
+              <Sparkles size={16} className="text-primary" aria-hidden="true" />
+              A better way to remember what you learn
+            </p>
+            <h1 className="max-w-2xl text-5xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">
+              Learn it today.
+              <span className="mt-2 block text-primary">
+                Remember it later.
               </span>
             </h1>
-          </div>
-          <p className="text-2xl md:text-3xl text-gray-300 mb-4 font-light">
-            The framework for next generation AI applications
-          </p>
-          <p className="text-lg text-gray-400 max-w-3xl mx-auto mb-8">
-            Full-stack framework powered by TanStack Router for React and Solid.
-            Build modern applications with server functions, streaming, and type
-            safety.
-          </p>
-          <div className="flex flex-col items-center gap-4">
-            <a
-              href="https://tanstack.com/start"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-cyan-500/50"
-            >
-              Documentation
-            </a>
-            <p className="text-gray-400 text-sm mt-2">
-              Begin your TanStack Start journey by editing{' '}
-              <code className="px-2 py-1 bg-slate-700 rounded text-cyan-400">
-                /src/routes/index.tsx
-              </code>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-foreground/70">
+              QuizMe turns your questions into focused quizzes, helping you
+              practice recalling what you studied before it slips away.
             </p>
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-white transition-transform hover:-translate-y-0.5"
+              >
+                Create your question pool
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link
+                to="/login"
+                className="rounded-full border border-foreground/15 px-6 py-3 font-semibold transition-colors hover:bg-background-secondary"
+              >
+                Sign in
+              </Link>
+            </div>
+            <p className="mt-5 text-sm text-foreground/60">
+              Your topics. Your questions. Your pace.
+            </p>
+          </div>
+
+          <div className="mx-auto w-full max-w-lg">
+            <div className="rounded-3xl border border-foreground/10 bg-background-secondary/75 p-5 shadow-2xl backdrop-blur sm:p-7">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold">Study session preview</p>
+                  <p className="mt-1 text-xs text-foreground/60">
+                    Biology · Cell structure
+                  </p>
+                </div>
+                <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
+                  QUESTION 01
+                </span>
+              </div>
+
+              <div className="mt-7 rounded-2xl border border-foreground/10 bg-background p-6 sm:p-7">
+                <p className="text-sm font-medium text-primary">
+                  Think it through
+                </p>
+                <h2 className="mt-4 text-2xl font-bold leading-snug">
+                  What is the role of a cell membrane?
+                </h2>
+                <p className="mt-4 text-sm leading-6 text-foreground/65">
+                  Take a moment to recall the answer before you check your
+                  notes.
+                </p>
+                <div className="mt-7 flex items-center gap-3 border-t border-foreground/10 pt-5">
+                  <span className="grid size-10 place-items-center rounded-full bg-primary/10">
+                    <BrainCircuit
+                      size={19}
+                      className="text-primary"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <p className="text-sm font-medium">
+                    Active recall, one question at a time
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-center justify-between px-1 text-xs text-foreground/60">
+                <span>Question pool practice</span>
+                <span>Sample session</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="py-16 px-6 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature, index) => (
-            <div
-              key={index}
-              className="bg-slate-800/50 backdrop-blur-sm border border-slate-700 rounded-xl p-6 hover:border-cyan-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10"
-            >
-              <div className="mb-4">{feature.icon}</div>
-              <h3 className="text-xl font-semibold text-white mb-3">
-                {feature.title}
-              </h3>
-              <p className="text-gray-400 leading-relaxed">
-                {feature.description}
-              </p>
-            </div>
-          ))}
+      <section className="border-t border-foreground/10 bg-background-secondary/25">
+        <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+          <div className="max-w-2xl">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-primary">
+              How QuizMe works
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              A simple loop for lasting learning.
+            </h2>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {studySteps.map((step, index) => {
+              const Icon = step.icon
+
+              return (
+                <article
+                  key={step.title}
+                  className="rounded-2xl border border-foreground/10 bg-background-secondary/65 p-6"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="grid size-11 place-items-center rounded-xl bg-primary/10">
+                      <Icon
+                        size={22}
+                        className="text-primary"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="text-sm font-semibold text-foreground/45">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <h3 className="mt-6 text-lg font-bold">{step.title}</h3>
+                  <p className="mt-2 leading-7 text-foreground/65">
+                    {step.description}
+                  </p>
+                </article>
+              )
+            })}
+          </div>
         </div>
       </section>
-    </div>
+
+      <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-primary/10 p-8 sm:p-10 md:flex-row md:items-center">
+          <div>
+            <p className="text-sm font-semibold text-primary">
+              Make your next study session count
+            </p>
+            <h2 className="mt-2 max-w-xl text-3xl font-bold tracking-tight">
+              Start building a question pool that works for you.
+            </h2>
+          </div>
+          <Link
+            to="/register"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-white transition-transform hover:-translate-y-0.5"
+          >
+            Get started
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+    </main>
   )
 }
