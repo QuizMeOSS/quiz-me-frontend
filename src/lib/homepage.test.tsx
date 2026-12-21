@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -53,6 +54,16 @@ async function submitLogin() {
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
+function emptyPoolResponse(input: RequestInfo | URL) {
+  return Promise.resolve(
+    Response.json(
+      String(input).startsWith('/api/questions')
+        ? { questions: [], nextCursor: null }
+        : [],
+    ),
+  )
+}
+
 describe('homepage', () => {
   const fetchMock = vi.fn<typeof fetch>()
 
@@ -64,6 +75,7 @@ describe('homepage', () => {
 
   afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -125,7 +137,7 @@ describe('homepage', () => {
     },
   )
 
-  it.each(['/home', '/quiz'])(
+  it.each(['/home', '/quiz', '/pool'])(
     'redirects guests from %s to the public landing page',
     async (path) => {
       fetchMock.mockResolvedValue(new Response(null, { status: 401 }))
@@ -161,9 +173,9 @@ describe('homepage', () => {
   })
 
   it('shows the account name and study links on a direct authenticated visit', async () => {
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(Response.json({ username: 'learner' })),
-    )
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ username: 'learner' }))
+      .mockImplementation(emptyPoolResponse)
     const router = renderAt('/home')
 
     const account = await screen.findByRole('link', { name: 'learner' })
@@ -180,5 +192,191 @@ describe('homepage', () => {
     fireEvent.click(account)
     await screen.findByRole('heading', { name: 'Settings' })
     expect(router.state.location.pathname).toBe('/settings')
+  })
+
+  it('debounces pool searches and sends the full substring', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ username: 'learner' }))
+      .mockImplementation(emptyPoolResponse)
+
+    renderAt('/pool')
+    await screen.findByText('No questions in your pool yet.')
+    const search = screen.getByRole('searchbox')
+    const initialRequestCount = fetchMock.mock.calls.length
+    vi.useFakeTimers()
+
+    fireEvent.change(search, { target: { value: '50' } })
+    await act(() => vi.advanceTimersByTimeAsync(200))
+    fireEvent.change(search, { target: { value: '50%_vol' } })
+    await act(() => vi.advanceTimersByTimeAsync(599))
+    expect(fetchMock).toHaveBeenCalledTimes(initialRequestCount)
+
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(fetchMock).toHaveBeenCalledTimes(initialRequestCount + 1)
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/questions?direction=DESC&q=50%25_vol',
+      expect.objectContaining({ credentials: 'include' }),
+    )
+  })
+
+  it('combines the pool filters with the selected creation date order', async () => {
+    fetchMock.mockImplementation((input) => {
+      const { pathname, searchParams } = new URL(
+        String(input),
+        'http://localhost',
+      )
+      if (pathname === '/api/me') {
+        return Promise.resolve(Response.json({ username: 'learner' }))
+      }
+      if (pathname === '/api/categories') {
+        return Promise.resolve(
+          Response.json([
+            { id: 3, name: 'History' },
+            { id: 7, name: 'Science' },
+          ]),
+        )
+      }
+      const hasFilters =
+        searchParams.get('choiceCount') === '2' &&
+        searchParams.getAll('categoryIds').join(',') === '3,7'
+      return Promise.resolve(
+        Response.json({
+          questions:
+            hasFilters && searchParams.get('direction') === 'ASC'
+              ? [
+                  {
+                    id: 1,
+                    question: 'First question',
+                    choices: [
+                      { id: 1, choice: 'Oldest choice' },
+                      { id: 2, choice: 'Newest choice' },
+                    ],
+                    categories: [3],
+                    createdAt: '2026-01-01T12:00:00',
+                  },
+                ]
+              : [],
+          nextCursor: null,
+        }),
+      )
+    })
+
+    renderAt('/pool')
+    const history = await screen.findByRole('checkbox', { name: 'History' })
+    fireEvent.click(history)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Science' }))
+    fireEvent.change(
+      screen.getByRole('spinbutton', { name: 'Number of choices' }),
+      {
+        target: { value: '2' },
+      },
+    )
+    await screen.findByText('No questions match your search or filters.')
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Sort by creation date' }),
+      {
+        target: { value: 'ASC' },
+      },
+    )
+
+    await screen.findByRole('heading', { name: 'First question' })
+    expect(screen.getByText('Oldest choice')).toBeTruthy()
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/questions?direction=ASC&choiceCount=2&categoryIds=3&categoryIds=7',
+      expect.objectContaining({ credentials: 'include' }),
+    )
+  })
+
+  it('fetches the next pool page near the bottom and resets on a sort change', async () => {
+    const observe = vi.fn()
+    let reachBottom: (() => void) | undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(
+          notify: (entries: Array<{ isIntersecting: boolean }>) => void,
+        ) {
+          reachBottom = () => notify([{ isIntersecting: true }])
+        }
+
+        observe = observe
+        disconnect = vi.fn()
+      },
+    )
+
+    function page(id: number, question: string, nextCursor: string | null) {
+      return Response.json({
+        questions: [
+          {
+            id,
+            question,
+            choices: [],
+            categories: [],
+            createdAt: '2026-01-01',
+          },
+        ],
+        nextCursor,
+      })
+    }
+
+    const requests: Array<string> = []
+    let nextAttempts = 0
+    fetchMock.mockImplementation((input) => {
+      const { pathname, search, searchParams } = new URL(
+        String(input),
+        'http://localhost',
+      )
+      if (pathname === '/api/me') {
+        return Promise.resolve(Response.json({ username: 'learner' }))
+      }
+      if (pathname === '/api/categories') {
+        return Promise.resolve(Response.json([]))
+      }
+      requests.push(search)
+      if (searchParams.get('direction') === 'ASC') {
+        return Promise.resolve(page(1, 'Oldest question', null))
+      }
+      if (searchParams.get('cursor') === 'next-page') {
+        if (++nextAttempts === 1) {
+          return Promise.resolve(new Response(null, { status: 503 }))
+        }
+        return Promise.resolve(page(2, 'Second question', null))
+      }
+      return Promise.resolve(page(3, 'First question', 'next-page'))
+    })
+
+    renderAt('/pool')
+    await screen.findByRole('heading', { name: 'First question' })
+    const loadMore = screen.getByRole('button', { name: 'Load more questions' })
+    expect(observe).toHaveBeenCalledWith(loadMore)
+    expect(requests).toEqual(['?direction=DESC'])
+
+    act(() => reachBottom?.())
+    await screen.findByText('Could not load more questions.')
+    expect(screen.getByRole('heading', { name: 'First question' })).toBeTruthy()
+    expect(requests).toEqual([
+      '?direction=DESC',
+      '?direction=DESC&cursor=next-page',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Load more questions' }))
+
+    await screen.findByRole('heading', { name: 'Second question' })
+    expect(screen.getByRole('heading', { name: 'First question' })).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Load more questions' }),
+    ).toBeNull()
+    expect(requests.at(-1)).toBe('?direction=DESC&cursor=next-page')
+
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Sort by creation date' }),
+      {
+        target: { value: 'ASC' },
+      },
+    )
+    await screen.findByRole('heading', { name: 'Oldest question' })
+    expect(
+      screen.queryByRole('heading', { name: 'Second question' }),
+    ).toBeNull()
+    expect(requests.at(-1)).toBe('?direction=ASC')
   })
 })
