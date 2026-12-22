@@ -2,7 +2,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
-import { NewQuestionForm } from '../components/pool/NewQuestionForm'
+import { QuestionForm } from '../components/pool/QuestionForm'
+import { QuestionListItem } from '../components/pool/QuestionListItem'
 import { getCategories, searchQuestions } from '../lib/question-pool'
 import type { QuestionSearch } from '../lib/question-pool'
 
@@ -48,9 +49,6 @@ function QuestionPool() {
     questions
   const isDebouncing = query !== searchText
   const items = questions.data?.pages.flatMap((page) => page.questions) ?? []
-  const categoryNames = new Map(
-    categories.data?.map(({ id, name }) => [id, name]),
-  )
 
   useEffect(() => {
     const target = loadMoreRef.current
@@ -106,7 +104,7 @@ function QuestionPool() {
         )}
       </div>
       {isAdding && (
-        <NewQuestionForm
+        <QuestionForm
           username={user.username}
           categories={categories.data ?? []}
           onSubmitted={() => setIsAdding(false)}
@@ -193,37 +191,12 @@ function QuestionPool() {
         ) : (
           <ul className="space-y-4">
             {items.map((question) => (
-              <li
+              <QuestionListItem
                 key={question.id}
-                className="rounded-lg border border-foreground/15 p-4"
-              >
-                <h2 className="text-lg font-semibold">{question.question}</h2>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {[...question.choices]
-                    .sort((a, b) => a.id - b.id)
-                    .map((choice) => (
-                      <li key={choice.id}>{choice.choice}</li>
-                    ))}
-                </ul>
-                {!!question.aiGeneratedChoicesCount && (
-                  <p className="mt-2 text-sm italic text-foreground/70">
-                    +{question.aiGeneratedChoicesCount} AI generated{' '}
-                    {question.aiGeneratedChoicesCount === 1
-                      ? 'choice'
-                      : 'choices'}{' '}
-                    when a quiz is created
-                  </p>
-                )}
-                <p className="mt-3 flex flex-wrap gap-x-3 text-sm text-foreground/70">
-                  <time dateTime={question.createdAt}>
-                    {new Date(question.createdAt).toLocaleDateString()}
-                  </time>
-                  {question.categories.map((id) => {
-                    const name = categoryNames.get(id)
-                    return name && <span key={id}>{name}</span>
-                  })}
-                </p>
-              </li>
+                username={user.username}
+                question={question}
+                categories={categories.data ?? []}
+              />
             ))}
           </ul>
         )}

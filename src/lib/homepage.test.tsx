@@ -451,4 +451,83 @@ describe('homepage', () => {
     })
     expect(idempotencyKey).toBeTruthy()
   })
+
+  it('edits a question in place and deletes one after confirmation', async () => {
+    let questions = [
+      {
+        id: 9,
+        question: 'Who was first?',
+        choices: [
+          { id: 1, choice: 'Washington', isCorrect: true },
+          { id: 2, choice: 'Adams', isCorrect: false },
+        ],
+        categories: [3],
+        createdAt: '2026-01-01T12:00:00',
+        aiGeneratedChoicesCount: 1,
+      },
+    ]
+    let putBody: unknown
+    let putPath = ''
+    let deletePath = ''
+    fetchMock.mockImplementation((input, init) => {
+      const { pathname } = new URL(String(input), 'http://localhost')
+      if (pathname === '/api/me') {
+        return Promise.resolve(Response.json({ username: 'learner' }))
+      }
+      if (pathname === '/api/categories') {
+        return Promise.resolve(Response.json([{ id: 3, name: 'History' }]))
+      }
+      if (init?.method === 'PUT') {
+        putPath = pathname
+        putBody = JSON.parse(String(init.body))
+        questions = [{ ...questions[0], question: 'Who was second?' }]
+        return Promise.resolve(Response.json(questions[0]))
+      }
+      if (init?.method === 'DELETE') {
+        deletePath = pathname
+        questions = []
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return Promise.resolve(Response.json({ questions, nextCursor: null }))
+    })
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
+    vi.stubGlobal('confirm', confirm)
+
+    renderAt('/pool')
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Edit question: Who was first?',
+      }),
+    )
+    const form = await screen.findByRole('form', { name: 'Edit question' })
+    expect(screen.getByRole('textbox', { name: 'Question' }).value).toBe(
+      'Who was first?',
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Question' }), {
+      target: { value: 'Who was second?' },
+    })
+    fireEvent.click(
+      within(form).getByRole('button', { name: 'Remove choice 2' }),
+    )
+    fireEvent.submit(form)
+
+    await screen.findByRole('heading', { name: 'Who was second?' })
+    expect(screen.queryByRole('form', { name: 'Edit question' })).toBeNull()
+    expect(putPath).toBe('/api/questions/9')
+    expect(putBody).toEqual({
+      question: 'Who was second?',
+      choices: [{ id: 1, choice: 'Washington', isCorrect: true }],
+      categories: [3],
+      aiGeneratedChoicesCount: 1,
+    })
+
+    const bin = screen.getByRole('button', {
+      name: 'Delete question: Who was second?',
+    })
+    fireEvent.click(bin)
+    expect(deletePath).toBe('')
+    fireEvent.click(bin)
+    await screen.findByText('No questions in your pool yet.')
+    expect(deletePath).toBe('/api/questions/9')
+  })
 })

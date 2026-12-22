@@ -4,10 +4,11 @@ import {
   createCategory,
   createQuestion,
   maxAiGeneratedChoices,
+  updateQuestion,
 } from '../../lib/question-pool'
 import type { FormEvent } from 'react'
 
-import type { Category, NewQuestion } from '../../lib/question-pool'
+import type { Category, NewQuestion, Question } from '../../lib/question-pool'
 
 interface ChoiceDraft {
   key: number
@@ -18,6 +19,8 @@ interface ChoiceDraft {
 interface Props {
   username: string
   categories: Array<Category>
+  // When set, the form edits this question instead of creating a new one
+  question?: Question
   onSubmitted: () => void
   onCancel: () => void
 }
@@ -27,27 +30,48 @@ const fieldClass =
 const buttonClass =
   'rounded-lg border border-foreground/20 px-4 py-2 disabled:opacity-60'
 
-export function NewQuestionForm({
+function initialChoices(existing?: Question): Array<ChoiceDraft> {
+  if (!existing) {
+    return [
+      { key: 0, text: '', isCorrect: true },
+      { key: 1, text: '', isCorrect: false },
+    ]
+  }
+  return [...existing.choices]
+    .sort((a, b) => a.id - b.id)
+    .map(({ choice, isCorrect }, index) => ({
+      key: index,
+      text: choice,
+      isCorrect: !!isCorrect,
+    }))
+}
+
+export function QuestionForm({
   username,
   categories,
+  question: existing,
   onSubmitted,
   onCancel,
 }: Props) {
   const queryClient = useQueryClient()
-  const nextChoiceKey = useRef(2)
+  const nextChoiceKey = useRef(existing ? existing.choices.length : 2)
   const lastAttempt = useRef<{ payload: string; key: string } | null>(null)
-  const [question, setQuestion] = useState('')
-  const [categoryIds, setCategoryIds] = useState<Array<number>>([])
-  const [choices, setChoices] = useState<Array<ChoiceDraft>>([
-    { key: 0, text: '', isCorrect: true },
-    { key: 1, text: '', isCorrect: false },
-  ])
-  const [aiChoices, setAiChoices] = useState(0)
+  const [question, setQuestion] = useState(existing?.question ?? '')
+  const [categoryIds, setCategoryIds] = useState<Array<number>>(
+    existing?.categories ?? [],
+  )
+  const [choices, setChoices] = useState<Array<ChoiceDraft>>(() =>
+    initialChoices(existing),
+  )
+  const [aiChoices, setAiChoices] = useState(
+    existing?.aiGeneratedChoicesCount ?? 0,
+  )
   const [categoryName, setCategoryName] = useState('')
   const [validationError, setValidationError] = useState('')
 
   const submit = useMutation({
     mutationFn: (newQuestion: NewQuestion) => {
+      if (existing) return updateQuestion(existing.id, newQuestion)
       // Retrying the same payload reuses the key so it can't be saved twice.
       const payload = JSON.stringify(newQuestion)
       if (lastAttempt.current?.payload !== payload) {
@@ -107,14 +131,15 @@ export function NewQuestionForm({
   }
 
   const error = validationError || submit.error?.message
+  const title = existing ? 'Edit question' : 'New question'
 
   return (
     <form
-      aria-label="New question"
+      aria-label={title}
       className="mt-6 space-y-4 rounded-lg border border-foreground/15 p-4"
       onSubmit={onSubmit}
     >
-      <h2 className="text-xl font-semibold">New question</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       <label className="block text-sm font-semibold">
         Question
         <textarea
@@ -256,7 +281,13 @@ export function NewQuestionForm({
           className="rounded-lg bg-primary px-4 py-2 font-semibold text-white disabled:opacity-60"
           disabled={submit.isPending}
         >
-          {submit.isPending ? 'Submitting...' : 'Submit question'}
+          {submit.isPending
+            ? existing
+              ? 'Saving...'
+              : 'Submitting...'
+            : existing
+              ? 'Save changes'
+              : 'Submit question'}
         </button>
         <button type="button" className={buttonClass} onClick={onCancel}>
           Cancel

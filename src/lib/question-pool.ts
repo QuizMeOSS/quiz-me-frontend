@@ -5,10 +5,10 @@ export interface Category {
   name: string
 }
 
-interface Question {
+export interface Question {
   id: number
   question: string
-  choices: Array<{ id: number; choice: string }>
+  choices: Array<{ id: number; choice: string; isCorrect?: boolean }>
   categories: Array<number>
   createdAt: string
   aiGeneratedChoicesCount?: number
@@ -50,33 +50,37 @@ export function getCategories(signal: AbortSignal) {
   return getJson<Array<Category>>('/api/categories', signal)
 }
 
-async function postJson<T>(
+async function throwRequestError(response: Response): Promise<never> {
+  const error: unknown = await response.json().catch(() => null)
+  const message =
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message.trim()
+      ? error.message
+      : `Request failed with status ${response.status}.`
+  throw new Error(message)
+}
+
+async function sendJson<T>(
+  method: 'POST' | 'PUT',
   path: string,
   body: unknown,
-  idempotencyKey: string,
+  headers: Record<string, string> = {},
 ) {
   const response = await fetch(authUrl(path), {
-    method: 'POST',
+    method,
     credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      'Idempotency-Key': idempotencyKey,
-    },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
-  if (!response.ok) {
-    const error: unknown = await response.json().catch(() => null)
-    const message =
-      typeof error === 'object' &&
-      error !== null &&
-      'message' in error &&
-      typeof error.message === 'string' &&
-      error.message.trim()
-        ? error.message
-        : `Request failed with status ${response.status}.`
-    throw new Error(message)
-  }
+  if (!response.ok) return throwRequestError(response)
   return (await response.json()) as T
+}
+
+function postJson<T>(path: string, body: unknown, idempotencyKey: string) {
+  return sendJson<T>('POST', path, body, { 'Idempotency-Key': idempotencyKey })
 }
 
 export function createCategory(name: string) {
@@ -85,6 +89,18 @@ export function createCategory(name: string) {
 
 export function createQuestion(question: NewQuestion, idempotencyKey: string) {
   return postJson<Question>('/api/questions', question, idempotencyKey)
+}
+
+export function updateQuestion(id: number, question: NewQuestion) {
+  return sendJson<Question>('PUT', `/api/questions/${id}`, question)
+}
+
+export async function deleteQuestion(id: number) {
+  const response = await fetch(authUrl(`/api/questions/${id}`), {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  if (!response.ok) return throwRequestError(response)
 }
 
 export function searchQuestions(
