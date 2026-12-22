@@ -9,6 +9,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -378,5 +379,76 @@ describe('homepage', () => {
       screen.queryByRole('heading', { name: 'Second question' }),
     ).toBeNull()
     expect(requests.at(-1)).toBe('?direction=ASC')
+  })
+
+  it('submits a new question with its choices and AI generated choice count', async () => {
+    let created = false
+    let postBody: unknown
+    let idempotencyKey: string | undefined
+    fetchMock.mockImplementation((input, init) => {
+      const { pathname } = new URL(String(input), 'http://localhost')
+      if (pathname === '/api/me') {
+        return Promise.resolve(Response.json({ username: 'learner' }))
+      }
+      if (pathname === '/api/categories') {
+        return Promise.resolve(Response.json([{ id: 3, name: 'History' }]))
+      }
+      if (init?.method === 'POST') {
+        created = true
+        postBody = JSON.parse(String(init.body))
+        idempotencyKey = new Headers(init.headers).get('Idempotency-Key') ?? ''
+        return Promise.resolve(Response.json({ id: 9 }))
+      }
+      return Promise.resolve(
+        Response.json({
+          questions: created
+            ? [
+                {
+                  id: 9,
+                  question: 'Who was first?',
+                  choices: [{ id: 1, choice: 'Washington' }],
+                  categories: [3],
+                  createdAt: '2026-01-01T12:00:00',
+                  aiGeneratedChoicesCount: 1,
+                },
+              ]
+            : [],
+          nextCursor: null,
+        }),
+      )
+    })
+
+    renderAt('/pool')
+    await screen.findByText('No questions in your pool yet.')
+    fireEvent.click(screen.getByRole('button', { name: 'Add question' }))
+    const form = await screen.findByRole('form', { name: 'New question' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit question' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Enter the question.',
+    )
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Question' }), {
+      target: { value: 'Who was first?' },
+    })
+    fireEvent.click(within(form).getByRole('checkbox', { name: 'History' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Choice 1' }), {
+      target: { value: 'Washington' },
+    })
+    fireEvent.change(
+      screen.getByRole('spinbutton', { name: /Extra AI generated choices/ }),
+      { target: { value: '1' } },
+    )
+    fireEvent.submit(form)
+
+    await screen.findByText(/\+1 AI generated choice when a quiz is created/)
+    expect(screen.queryByRole('form', { name: 'New question' })).toBeNull()
+    expect(postBody).toEqual({
+      question: 'Who was first?',
+      choices: [{ id: 1, choice: 'Washington', isCorrect: true }],
+      categories: [3],
+      aiGeneratedChoicesCount: 1,
+    })
+    expect(idempotencyKey).toBeTruthy()
   })
 })

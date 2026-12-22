@@ -1,6 +1,6 @@
 import { authUrl } from './auth'
 
-interface Category {
+export interface Category {
   id: number
   name: string
 }
@@ -11,7 +11,17 @@ interface Question {
   choices: Array<{ id: number; choice: string }>
   categories: Array<number>
   createdAt: string
+  aiGeneratedChoicesCount?: number
 }
+
+export interface NewQuestion {
+  question: string
+  choices: Array<{ id: number; choice: string; isCorrect: boolean }>
+  categories: Array<number>
+  aiGeneratedChoicesCount: number
+}
+
+export const maxAiGeneratedChoices = 10
 
 interface QuestionSearchPage {
   questions: Array<Question>
@@ -38,6 +48,43 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export function getCategories(signal: AbortSignal) {
   return getJson<Array<Category>>('/api/categories', signal)
+}
+
+async function postJson<T>(
+  path: string,
+  body: unknown,
+  idempotencyKey: string,
+) {
+  const response = await fetch(authUrl(path), {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const error: unknown = await response.json().catch(() => null)
+    const message =
+      typeof error === 'object' &&
+      error !== null &&
+      'message' in error &&
+      typeof error.message === 'string' &&
+      error.message.trim()
+        ? error.message
+        : `Request failed with status ${response.status}.`
+    throw new Error(message)
+  }
+  return (await response.json()) as T
+}
+
+export function createCategory(name: string) {
+  return postJson<Category>('/api/categories', { name }, crypto.randomUUID())
+}
+
+export function createQuestion(question: NewQuestion, idempotencyKey: string) {
+  return postJson<Question>('/api/questions', question, idempotencyKey)
 }
 
 export function searchQuestions(

@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import { NewQuestionForm } from '../components/pool/NewQuestionForm'
 import { getCategories, searchQuestions } from '../lib/question-pool'
 import type { QuestionSearch } from '../lib/question-pool'
 
@@ -20,6 +21,7 @@ function QuestionPool() {
   const [categoryIds, setCategoryIds] = useState<Array<number>>([])
   const [direction, setDirection] =
     useState<QuestionSearch['direction']>('DESC')
+  const [isAdding, setIsAdding] = useState(false)
   const loadMoreRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -91,7 +93,26 @@ function QuestionPool() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-16">
-      <h1 className="text-3xl font-bold">Question pool</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">Question pool</h1>
+        {!isAdding && (
+          <button
+            type="button"
+            className="rounded-full bg-primary px-6 py-3 font-semibold text-white transition-colors hover:brightness-110"
+            onClick={() => setIsAdding(true)}
+          >
+            Add question
+          </button>
+        )}
+      </div>
+      {isAdding && (
+        <NewQuestionForm
+          username={user.username}
+          categories={categories.data ?? []}
+          onSubmitted={() => setIsAdding(false)}
+          onCancel={() => setIsAdding(false)}
+        />
+      )}
       <div className="mt-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-sm font-semibold">
           Search questions and choices
@@ -184,6 +205,15 @@ function QuestionPool() {
                       <li key={choice.id}>{choice.choice}</li>
                     ))}
                 </ul>
+                {!!question.aiGeneratedChoicesCount && (
+                  <p className="mt-2 text-sm italic text-foreground/70">
+                    +{question.aiGeneratedChoicesCount} AI generated{' '}
+                    {question.aiGeneratedChoicesCount === 1
+                      ? 'choice'
+                      : 'choices'}{' '}
+                    when a quiz is created
+                  </p>
+                )}
                 <p className="mt-3 flex flex-wrap gap-x-3 text-sm text-foreground/70">
                   <time dateTime={question.createdAt}>
                     {new Date(question.createdAt).toLocaleDateString()}
