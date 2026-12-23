@@ -7,9 +7,26 @@ interface Props {
   onChange: (choiceIds: Array<number>) => void
 }
 
+// Lives outside the component, so it survives remounts
+const orderCache = new WeakMap<QuizQuestion, QuizQuestion['choices']>()
+
+function getShuffledChoices(question: QuizQuestion) {
+  let choices = orderCache.get(question)
+  if (!choices) {
+    // Fisher-Yates shuffle on a copy
+    choices = [...question.choices]
+    for (let i = choices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[choices[i], choices[j]] = [choices[j], choices[i]]
+    }
+    orderCache.set(question, choices)
+  }
+  return choices
+}
+
 export function QuizQuestionView({ question, selected, onChange }: Props) {
   const multiple = hasMultipleCorrectChoices(question)
-  const choices = [...question.choices].sort((a, b) => a.id - b.id)
+  const choices = getShuffledChoices(question)
 
   function toggle(choiceId: number) {
     if (!multiple) return onChange([choiceId])
