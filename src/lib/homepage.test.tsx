@@ -147,30 +147,134 @@ describe('homepage', () => {
       await screen.findByRole('heading', { name: /Learn it today/ })
       expect(router.state.location.pathname).toBe('/')
       expect(fetchMock).not.toHaveBeenCalledWith(
-        'https://opentdb.com/api.php?amount=10',
+        '/api/categories',
+        expect.anything(),
       )
       expect(screen.queryByRole('link', { name: 'Start Quiz' })).toBeNull()
     },
   )
 
-  it('shows the account name and questions when opening /quiz signed in', async () => {
+  it('shows the account name and the quiz setup form when opening /quiz signed in', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ username: 'learner' }))
-      .mockResolvedValueOnce(
-        Response.json({
-          results: [
-            { question: 'What is active recall?', correct_answer: 'Retrieval' },
-          ],
-        }),
-      )
+      .mockResolvedValueOnce(Response.json([{ id: 1, name: 'Biology' }]))
 
     const router = renderAt('/quiz')
 
-    await screen.findByText('Q: What is active recall?')
+    await screen.findByRole('heading', { name: 'Start a quiz' })
+    await screen.findByLabelText('Biology')
     expect(router.state.location.pathname).toBe('/quiz')
     expect(
       screen.getByRole('link', { name: 'learner' }).getAttribute('href'),
     ).toBe('/settings')
+  })
+
+  it('runs a quiz from setup to the report', async () => {
+    const quiz = {
+      id: 7,
+      createdAt: '2026-01-01T00:00:00',
+      questions: [
+        {
+          id: 1,
+          question: 'Pick the fruit',
+          categories: [1],
+          createdAt: '2026-01-01T00:00:00',
+          choices: [
+            { id: 1, choice: 'Apple', isCorrect: true },
+            { id: 2, choice: 'Rock', isCorrect: false },
+          ],
+        },
+        {
+          id: 2,
+          question: 'Pick the primes',
+          categories: [1],
+          createdAt: '2026-01-01T00:00:00',
+          choices: [
+            { id: 1, choice: 'Two', isCorrect: true },
+            { id: 2, choice: 'Three', isCorrect: true },
+            { id: 3, choice: 'Four', isCorrect: false },
+          ],
+        },
+      ],
+    }
+    const report = {
+      quizId: 7,
+      correctCount: 1,
+      totalCount: 2,
+      percentage: 50,
+      questions: [
+        {
+          questionId: 1,
+          question: 'Pick the fruit',
+          isCorrect: true,
+          choices: [
+            { id: 1, choice: 'Apple', isCorrect: true, selected: true },
+            { id: 2, choice: 'Rock', isCorrect: false, selected: false },
+          ],
+        },
+        {
+          questionId: 2,
+          question: 'Pick the primes',
+          isCorrect: false,
+          choices: [
+            { id: 1, choice: 'Two', isCorrect: true, selected: true },
+            { id: 2, choice: 'Three', isCorrect: true, selected: false },
+            { id: 3, choice: 'Four', isCorrect: false, selected: false },
+          ],
+        },
+      ],
+    }
+    fetchMock.mockImplementation((input) => {
+      const url = String(input)
+      if (url === '/api/me') {
+        return Promise.resolve(Response.json({ username: 'learner' }))
+      }
+      if (url === '/api/categories') {
+        return Promise.resolve(Response.json([{ id: 1, name: 'Biology' }]))
+      }
+      if (url === '/api/quiz/new') return Promise.resolve(Response.json(quiz))
+      return Promise.resolve(Response.json(report))
+    })
+
+    renderAt('/quiz')
+    fireEvent.change(await screen.findByLabelText('Number of questions'), {
+      target: { value: '2' },
+    })
+    fireEvent.click(await screen.findByLabelText('Biology'))
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+
+    await screen.findByText('Select one answer')
+    const newQuizCall = fetchMock.mock.calls.find(
+      ([input]) => String(input) === '/api/quiz/new',
+    )
+    expect(JSON.parse(String(newQuizCall?.[1]?.body))).toEqual({
+      questionsCount: 2,
+      categoryIds: [1],
+      questionsPickingStrategy: 'RANDOM',
+    })
+    const submit = screen.getByRole('button', { name: 'Submit quiz' })
+    expect((submit as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.click(screen.getByLabelText('Apple'))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('Select all that apply')
+    fireEvent.click(screen.getByLabelText('Two'))
+    expect((submit as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(submit)
+
+    await screen.findByRole('heading', { name: 'Quiz report' })
+    expect(screen.getByRole('status').textContent).toBe('Score: 1 / 2 (50%)')
+    expect(screen.getAllByText('Correct answer')).toHaveLength(3)
+    const submitCall = fetchMock.mock.calls.find(
+      ([input]) => String(input) === '/api/quiz/submit',
+    )
+    expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({
+      quizId: 7,
+      attempts: [
+        { questionId: 1, choiceId: 1 },
+        { questionId: 2, choiceId: 1 },
+      ],
+    })
   })
 
   it('shows the account name and study links on a direct authenticated visit', async () => {

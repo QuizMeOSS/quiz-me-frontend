@@ -63,7 +63,7 @@ async function throwRequestError(response: Response): Promise<never> {
   throw new Error(message)
 }
 
-async function sendJson<T>(
+export async function sendJson<T>(
   method: 'POST' | 'PUT',
   path: string,
   body: unknown,
